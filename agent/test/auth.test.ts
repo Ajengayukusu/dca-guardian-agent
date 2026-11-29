@@ -77,3 +77,10 @@ test("rejects garbage signature bytes without throwing", () => {
   const junk = { command: cmd({}), signature: "zzzz" };
   assert.equal(auth.verify(junk, NOW), "bad-signature");
 });
+
+test("accepts a command at the exact expiry instant (expiry is exclusive)", () => {
+  const auth = new CommandAuthenticator(owner.publicKey, VAULT);
+  const signed = signCommand(owner, cmd({ expiry: NOW }), VAULT);
+  assert.equal(auth.verify(signed, NOW), null);
+  assert.equal(auth.lastNonce, 1);
+});

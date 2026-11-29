@@ -117,3 +117,12 @@ test("a paused agent holds, and a killed agent holds forever", () => {
   assert.equal(killed.action, "hold");
   assert.equal(killed.reason, "kill-switch-active");
 });
+
+test("buys when the deviation is exactly at the breaker threshold", () => {
+  const d = decide(
+    CFG,
+    state({ now: T0 + 3600, lastBuyAt: T0 - 3600, price: 2.75 }) // +1000 bps exactly
+  );
+  assert.equal(d.action, "buy");
+  assert.equal(d.deviationBps, 1000);
+});

@@ -479,4 +479,154 @@ describe("GuardianVault", function () {
       ).to.be.revertedWithCustomError(Vault, "InvalidConfig");
     });
   });
+
+  // -------------------------------------------------- constructor (extended)
+
+  describe("constructor validation (extended)", function () {
+    async function deployWith(Vault: any, patch: Record<string, any>) {
+      const args: Record<string, any> = {
+        owner: owner.address,
+        agent: agent.address,
+        amm: await amm.getAddress(),
+        fusd: await fusd.getAddress(),
+        qor: await qor.getAddress(),
+        verify: await mock.getAddress(),
+        status: await mock.getAddress(),
+        perTx: PER_TX_CAP,
+        daily: DAILY_CAP,
+        interval: MIN_INTERVAL,
+        bps: BREAKER_BPS,
+        window: BREAKER_WINDOW,
+      };
+      Object.assign(args, patch);
+      return Vault.deploy(
+        args.owner, args.agent, args.amm, args.fusd, args.qor,
+        args.verify, args.status, args.perTx, args.daily,
+        args.interval, args.bps, args.window
+      );
+    }
+
+    it("rejects a zero owner address", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      await expect(deployWith(Vault, { owner: ethers.ZeroAddress }))
+        .to.be.revertedWithCustomError(Vault, "InvalidConfig");
+    });
+
+    it("rejects a zero agent address", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      await expect(deployWith(Vault, { agent: ethers.ZeroAddress }))
+        .to.be.revertedWithCustomError(Vault, "InvalidConfig");
+    });
+
+    it("rejects a zero AMM address", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      await expect(deployWith(Vault, { amm: ethers.ZeroAddress }))
+        .to.be.revertedWithCustomError(Vault, "InvalidConfig");
+    });
+
+    it("rejects identical spend and target tokens", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      await expect(deployWith(Vault, { qor: await fusd.getAddress() }))
+        .to.be.revertedWithCustomError(Vault, "InvalidConfig");
+    });
+
+    it("rejects a zero per-transaction cap", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      await expect(deployWith(Vault, { perTx: 0n, daily: DAILY_CAP }))
+        .to.be.revertedWithCustomError(Vault, "InvalidConfig");
+    });
+
+    it("rejects a breaker threshold above 100 percent", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      await expect(deployWith(Vault, { bps: 10001 }))
+        .to.be.revertedWithCustomError(Vault, "InvalidConfig");
+    });
+
+    it("rejects a zero breaker window", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      await expect(deployWith(Vault, { window: 0 }))
+        .to.be.revertedWithCustomError(Vault, "InvalidConfig");
+    });
+
+    it("accepts a daily cap exactly equal to the per-transaction cap", async function () {
+      const Vault = await ethers.getContractFactory("GuardianVault");
+      const v = await deployWith(Vault, { daily: PER_TX_CAP });
+      await v.waitForDeployment();
+      const st = await v.getState();
+      expect(st.ownerAddress).to.equal(owner.address);
+      expect(st.agentAddress).to.equal(agent.address);
+      expect(st.executions).to.equal(0n);
+    });
+  });
+
+  // ------------------------------------------------------- guard boundaries
+
+  describe("guard boundaries and state accounting", function () {
+    it("executes at exactly the per-transaction cap", async function () {
+      await expect(vault.connect(agent).executeDca(PER_TX_CAP))
+        .to.emit(vault, "DcaExecuted");
+      const st = await vault.getState();
+      expect(st.executions).to.equal(1n);
+      expect(st.spentTotal).to.equal(PER_TX_CAP);
+    });
+
+    it("executes at exactly the earliest time the interval allows", async function () {
+      await vault.connect(agent).executeDca(FUSD(50));
+      const st1 = await vault.getState();
+      await time.increaseTo(Number(st1.lastExecution) + MIN_INTERVAL);
+      await expect(vault.connect(agent).executeDca(FUSD(50)))
+        .to.emit(vault, "DcaExecuted");
+      const st2 = await vault.getState();
+      expect(st2.executions).to.equal(2n);
+    });
+
+    it("rejects a second kill attempt once the agent is already killed", async function () {
+      await killAs(owner);
+      await expect(killAs(owner))
+        .to.be.revertedWithCustomError(vault, "AgentAlreadyKilled");
+    });
+
+    it("rejects rotation to the zero address", async function () {
+      const dl = await deadline();
+      await expect(
+        vault.connect(owner).setAgent(
+          ethers.ZeroAddress, pubkeyFor(owner.address), "0x", dl
+        )
+      ).to.be.revertedWithCustomError(vault, "InvalidConfig");
+    });
+
+    it("rejects a zero-amount withdrawal", async function () {
+      const dl = await deadline();
+      await expect(
+        vault.connect(owner).withdraw(
+          await fusd.getAddress(), 0, pubkeyFor(owner.address), "0x", dl
+        )
+      ).to.be.revertedWithCustomError(vault, "InvalidAmount");
+    });
+
+    it("rejects a withdrawal above the vault balance, even with a valid signature", async function () {
+      const amount = FUSD(5001);
+      const dl = await deadline();
+      const sig = await pqSig(
+        owner, "WITHDRAW", withdrawExtra(await fusd.getAddress(), amount), dl
+      );
+      await expect(
+        vault.connect(owner).withdraw(
+          await fusd.getAddress(), amount, pubkeyFor(owner.address), sig, dl
+        )
+      ).to.be.revertedWithCustomError(vault, "InsufficientVaultBalance");
+    });
+
+    it("getState accumulates executions, spend and acquisitions across runs", async function () {
+      await vault.connect(agent).executeDca(FUSD(100));
+      await time.increase(MIN_INTERVAL);
+      await vault.connect(agent).executeDca(FUSD(100));
+      const st = await vault.getState();
+      expect(st.executions).to.equal(2n);
+      expect(st.spentTotal).to.equal(FUSD(200));
+      expect(st.spentTodayAmount).to.equal(FUSD(200));
+      expect(st.acquiredTotal).to.be.greaterThan(0n);
+      expect(st.isKilled).to.equal(false);
+    });
+  });
 });

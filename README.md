@@ -25,8 +25,8 @@
    QoreChain's `pqcVerify` precompile. Around the vault sit two more chain-level fences: a
    **scoped EVM window** (agent transactions may target the vault only) and
    **abstract-account spending rules** for the native lane.
-3. **Proof it works (60 s).** **34 Hardhat tests** (caps, breaker, replay, forged kill-switch,
-   agent-trying-to-withdraw…) and **18 agent tests** (strategy mirror + ML-DSA command
+3. **Proof it works (60 s).** **49 Hardhat tests** (caps, breaker, replay, forged kill-switch,
+   agent-trying-to-withdraw…) and **20 agent tests** (strategy mirror + ML-DSA command
    authentication, incl. forgery/replay/expiry rejection) — all passing:   ```bash
    npm install && npx hardhat test          # 34 passing
    cd agent && npm install && npm test      # 18 passing
@@ -261,7 +261,7 @@ live on chain** and can be read back at any time
 # Contracts (34 tests)
 npm install && npx hardhat test
 
-# Agent (18 tests)
+# Agent (20 tests)
 cd agent && npm install && npm test
 
 # One live local cycle
@@ -321,7 +321,7 @@ contracts/   GuardianVault.sol · IQorePqc.sol (PQC + AMM interfaces)
              MockPqc.sol · MockAMM.sol · MockERC20.sol   (test doubles)
 test/        GuardianVault.test.ts — 34 tests
 agent/       TypeScript agent: strategy · auth (ML-DSA commands) · feed
-             (local / Diana) · executor (local / viem) · JSONL log; 18 tests
+             (local / Diana) · executor (local / viem) · JSONL log; 20 tests
 scripts/     deploy.ts (Diana-only) · open-scoped-window.ts (Layer A)
 docs/        ABSTRACT_ACCOUNT_PLAN.md (Layer C plan + execution record) · BOOTSTRAP.md ·
              THREAT_MODEL.md
