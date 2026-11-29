@@ -190,8 +190,8 @@ Verify after each step (read-only, no window needed):
 |---|---|
 | Module enabled on Diana with the config in §1 | **Verified live** (REST, 15 Nov 2026) |
 | Possession-proof text & v3.2.8 rule semantics (§3–§4) | From the v3.2.8 chain/SDK documentation & SDK 0.14.0 sources |
-| GuardianVault enforces caps/breaker/kill on the EVM lane | **Tested locally** — 34 Hardhat tests passing |
-| Agent strategy + authenticated commands | **Tested locally** — 18 node tests passing |
+| GuardianVault enforces caps/breaker/kill on the EVM lane | **Tested locally** — 49 Hardhat tests passing |
+| Agent strategy + authenticated commands | **Tested locally** — 20 node tests passing |
 | The §2–§6 sequence broadcast on Diana | **Executed 19 Nov 2026** via the SDK equivalents of the CLI commands — create `7DEC4110…B82A`, fund `D93213C8…A497`, rules+link `153B4142…8F76F`, execution through the account `E470D13E…17F5` (success), over-limit refusal `E2BF1B27…1CC`; all hashes verified against REST after broadcast |
 
 ---
@@ -214,4 +214,18 @@ vault-side interval applies to the Layer C path. The agent was then
 rotated back to the EVM-lane key (tx `0x3adda0b2…0256`); final read-back:
 agent `0x1151197c…Db91c7`, `executionCount=4`, AA balance 4 QOR, rule
 and authenticator intact (REST). Layer C totals: **3 successful
+executions, 2 over-limit refusals, 2 TooSoon reverts.**
+
+---
+
+**Addendum 3 — 30 Nov 2026 (quality round): Layer C repeated again.**
+The full rotation → execution → rotation-back cycle was run once more.
+The owner's EVM authorisation window had expired by block height and
+was reopened first (4 txs / 0.6 QOR cap, hybrid-signed, opened at
+height 10,986,503). Rotate to the abstract account (tx
+`0x166aa3a6…016e`), execution #4 through the account (`MsgExecuteEVM`
+`F030C620…FCE7`, code 0, decoded `success=true`, vault
+`executionCount` 4 → 5), rotate back (tx `0x10cdf1a8…a13`). Final
+read-back: agent `0x1151197c…Db91c7`, `executionCount=5`, rule and
+authenticator intact. Layer C totals across all rounds: **4 successful
 executions, 2 over-limit refusals, 2 TooSoon reverts.**

@@ -142,7 +142,7 @@ consumes the nonce, so captured signatures are single-use.
 | Post-Quantum AI Agents requirement | Where DCA Guardian satisfies it | Evidence |
 |---|---|---|
 | Scoped EVM window (tx / value / duration / target limits) | Agent window opened hybrid-signed with `allowedTargets = [GuardianVault]`, 48 txs, value budget, 7200 blocks | `scripts/open-scoped-window.ts` + **live**: open tx `E8906CDF…A8C19`; REST-verified `live:true`, `allowed_targets=[0xe60a81a2…B38Ae8]`, expiry height 10095090 |
-| Spending limits enforced on chain | Vault caps/interval/breaker (EVM), live at `0xe60A81a25De2115837218D59745942e94aB38Ae8` (per-tx 100, daily 250, 1 h interval, 10%/4 h breaker); abstract-account rules are the native complement, **executed live 19 Nov 2026** — an over-limit authenticator attempt was refused by the chain itself (see Layer C below) | `contracts/GuardianVault.sol` + 34 tests; deploy tx `0xfa009b3b…7935c`; `docs/ABSTRACT_ACCOUNT_PLAN.md` + Layer C record below |
+| Spending limits enforced on chain | Vault caps/interval/breaker (EVM), live at `0xe60A81a25De2115837218D59745942e94aB38Ae8` (per-tx 100, daily 250, 1 h interval, 10%/4 h breaker); abstract-account rules are the native complement, **executed live 19 Nov 2026** — an over-limit authenticator attempt was refused by the chain itself (see Layer C below) | `contracts/GuardianVault.sol` + 49 tests; deploy tx `0xfa009b3b…7935c`; `docs/ABSTRACT_ACCOUNT_PLAN.md` + Layer C record below |
 | Smart-account spending rules | Abstract account `qor1hzhpmd54xgxcpdw5huun9gkkj27heukp86cg7r` (`session_based`), spending rule `dca-daily` mirroring the vault caps (per-tx 100 QOR, daily 250 QOR, `uqor`; EVM calls allowlisted to `GuardianVault.executeDca` only), agent key linked as authenticator with v3.2.8 possession proof, permissions `evm,amm` only | **Live**: create tx `7DEC4110…B82A`; rules+link tx `153B4142…8F76F`; read back via `GET /qorechain/abstractaccount/v1/accounts/{address}/spending_rules` and `/authenticators`; `docs/ABSTRACT_ACCOUNT_PLAN.md` §7 |
 | Authenticated messaging | Owner→agent commands are ML-DSA-87-signed (domain-bound, nonce, expiry), verified with `@qorechain/pqc`; hybrid-signed transactions for all native-lane steps | `agent/src/auth.ts` + 8 auth tests (forgery, tamper, wrong-vault, expiry, replay ×2, garbage); hybrid txs in the deployment record |
 | Agent acts on testnet via hybrid-signed tx | Agent's ML-DSA key registered (first tx) and window opened hybrid-signed; agent EVM txs then run inside that window | **Live**: register tx `E27F69B5…21603` (`found:true, possession_proven:true`); first `executeDca` tx `0xe45ebd23…54da0` (block 10087908), window `used_txs` 0 → 1 |
@@ -255,10 +255,23 @@ live on chain** and can be read back at any time
   `0x1151197c…Db91c7`, `executionCount=4`, AA balance 4 QOR, rule and
   authenticator intact. Layer C totals: **3 successful executions, 2 chain
   refusals of over-limit attempts**.
+- **Still live — quality round, 30 Nov 2026.** The full rotation →
+  execution → rotation-back cycle was run **once more**, eleven days
+  later: the owner's EVM authorisation window had expired by block
+  height and was reopened first (4 txs / 0.6 QOR cap, hybrid-signed),
+  then rotate to the abstract account (tx `0x166aa3a6…016e`), execution
+  #4 through Layer C (`MsgExecuteEVM`
+  `F030C620D722791BF42880F463E8EE019BB15BA4A9372539AFF8787BB0F7FCE7`,
+  code 0, decoded `success=true`, `executionCount` 4 → 5), then rotation
+  back to the original agent key (tx `0x10cdf1a8…a13`). Final read-back:
+  agent = `0x1151197c…Db91c7`, `executionCount=5`, rule and
+  authenticator intact. Layer C totals across all rounds: **4 successful
+  executions, 2 chain refusals of over-limit attempts, 2 `TooSoon`
+  reverts**.
 ## Run it locally
 
 ```bash
-# Contracts (34 tests)
+# Contracts (49 tests)
 npm install && npx hardhat test
 
 # Agent (20 tests)
@@ -319,7 +332,7 @@ classical key alone drains nothing.
 ```
 contracts/   GuardianVault.sol · IQorePqc.sol (PQC + AMM interfaces)
              MockPqc.sol · MockAMM.sol · MockERC20.sol   (test doubles)
-test/        GuardianVault.test.ts — 34 tests
+test/        GuardianVault.test.ts — 49 tests
 agent/       TypeScript agent: strategy · auth (ML-DSA commands) · feed
              (local / Diana) · executor (local / viem) · JSONL log; 20 tests
 scripts/     deploy.ts (Diana-only) · open-scoped-window.ts (Layer A)

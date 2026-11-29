@@ -161,6 +161,55 @@
         "overLimitRefusals": 2,
         "tooSoonReverts": 2
       }
+    },
+    "qualityRound_2026-11-30": {
+      "purpose": "Quality-strengthening round, 30 Nov 2026: one further full rotation -> execution -> rotation-back cycle through Layer C, proving the path is still live and repeatable eleven days after the upgrade round. The owner's EVM authorisation window had expired by block height and was reopened first (4 txs / 0.6 QOR cap, hybrid-signed).",
+      "ownerWindowReopen": {
+        "openedHeight": 10986503,
+        "maxTxs": "4",
+        "maxValueUqor": "600000"
+      },
+      "rotateToAaTx": "0x166aa3a61eec3d3cd5663400aea34786f2b88c10905ad8a68927e4c63e19016e",
+      "rotateToAaBlock": "10986558",
+      "execution4": {
+        "kind": "MsgExecuteEVM GuardianVault.executeDca(10000000) executed FROM the abstract account",
+        "txHash": "F030C620D722791BF42880F463E8EE019BB15BA4A9372539AFF8787BB0F7FCE7",
+        "code": 0,
+        "height": 10986561,
+        "decodedSuccess": true,
+        "evmGasUsed": "138158",
+        "authNonceBefore": "8",
+        "authNonceAfter": "9",
+        "vaultStateAfter": {
+          "owner": "0x6E2198c7198Ce3B718DFCf38103120C8346fD28A",
+          "agent": "0xb8aE1Db695320d80b5D4bF3932A2d692bD7Cf2C1",
+          "killed": false,
+          "spentToday": "10000000",
+          "lastExecution": "1795980962",
+          "executions": "5",
+          "spentTotal": "50000000",
+          "acquiredTotal": "16665000000000000",
+          "spendBalance": "250000000",
+          "targetBalance": "16665000000000000",
+          "pqcNonce": "5"
+        }
+      },
+      "rotateBackTx": "0x10cdf1a8df715bf2e0c1db665205e950576fe9fc5c2453da0c6c7777455b2a13",
+      "rotateBackBlock": "10986564",
+      "finalState": {
+        "owner": "0x6E2198c7198Ce3B718DFCf38103120C8346fD28A",
+        "agent": "0x1151197c547538804783DFA6DDd8cb8291Db91c7",
+        "killed": false,
+        "spentToday": "10000000",
+        "lastExecution": "1795980962",
+        "executions": "5",
+        "spentTotal": "50000000",
+        "acquiredTotal": "16665000000000000",
+        "spendBalance": "250000000",
+        "targetBalance": "16665000000000000",
+        "pqcNonce": "6"
+      },
+      "layerCTotals": "4 successful executions through Layer C (19 Nov x3, 30 Nov x1), 2 over-limit refusals, 2 TooSoon reverts. Vault executionCount = 5 (1 Layer B + 4 Layer C). Agent ends on the original EVM-lane key 0x1151197c547538804783DFA6DDd8cb8291Db91c7; AA rule and authenticator intact."
     }
   },
   "address": "0xe60A81a25De2115837218D59745942e94aB38Ae8",
