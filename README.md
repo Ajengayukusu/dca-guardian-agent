@@ -28,8 +28,8 @@
 3. **Proof it works (60 s).** **49 Hardhat tests** (caps, breaker, replay, forged kill-switch,
    agent-trying-to-withdraw…) and **20 agent tests** (strategy mirror + ML-DSA command
    authentication, incl. forgery/replay/expiry rejection) — all passing:   ```bash
-   npm install && npx hardhat test          # 34 passing
-   cd agent && npm install && npm test      # 18 passing
+   npm install && npx hardhat test          # 49 passing
+   cd agent && npm install && npm test      # 20 passing
    ```
 4. **See it (60 s).** Open the hosted dashboard at https://ajengayukusu.github.io/dca-guardian-agent/,
    or run the scripted local market (price spike → two circuit-breaker holds
